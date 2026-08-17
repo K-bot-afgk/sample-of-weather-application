@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Atmos AI — Weather Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <div class="scanline-overlay" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">◎</span>
+      <div class="brand-text">
+        <span class="brand-name">ATMOS AI</span>
+        <span class="brand-sub">smart weather companion · v4.0</span>
+      </div>
+    </div>
+
+    <form class="search" id="searchForm" autocomplete="off">
+      <input
+        type="text"
+        id="searchInput"
+        placeholder="Search a city — e.g. Ghaziabad, Lisbon, Osaka"
+        aria-label="Search for a city"
+      />
+      <button type="submit" id="searchButton" aria-label="Search">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+      </button>
+      <div class="suggestions" id="suggestions" role="listbox" hidden></div>
+    </form>
+
+    <div class="unit-toggle" id="unitToggle" role="group" aria-label="Temperature unit">
+      <button type="button" class="unit-btn is-active" data-unit="celsius">°C</button>
+      <button type="button" class="unit-btn" data-unit="fahrenheit">°F</button>
+    </div>
+    <button type="button" class="location-button" id="locationButton">Use my location</button>
+    <button type="button" class="map-toggle" id="mapToggle">Map explorer</button>
+  </header>
+
+  <main id="mainContent">
+
+    <!-- Empty state -->
+    <section class="empty-state" id="emptyState">
+      <div class="empty-dial" aria-hidden="true">
+        <svg viewBox="0 0 200 200" width="140" height="140">
+          <circle cx="100" cy="100" r="92" class="dial-rim-static"/>
+          <circle cx="100" cy="100" r="70" class="dial-face-static"/>
+        </svg>
+      </div>
+      <p class="empty-title">No station selected</p>
+      <p class="empty-sub">Search a city above to read its instruments.</p>
+    </section>
+
+    <!-- Error state -->
+    <section class="error-state" id="errorState" hidden>
+      <p class="error-title">Reading failed</p>
+      <p class="error-sub" id="errorMessage">The station could not be reached.</p>
+    </section>
+
+    <!-- Loading state -->
+    <section class="loading-state" id="loadingState" hidden>
+      <div class="spinner" aria-hidden="true"></div>
+      <p>Calibrating instruments…</p>
+    </section>
+
+    <!-- Main dashboard -->
+    <section class="dashboard" id="dashboard" hidden>
+
+      <!-- Landmark hero: refreshed for every city, state, or country search -->
+      <section class="weather-hero" id="weatherHero">
+        <img class="hero-image" id="heroImage" alt="" hidden>
+        <div class="hero-fallback" id="heroFallback"></div>
+        <div class="weather-effects" id="weatherEffects" aria-hidden="true"></div>
+        <div class="hero-scene-icon" id="heroSceneIcon" aria-hidden="true"></div>
+        <div class="hero-shade"></div>
+        <div class="hero-content">
+          <div class="hero-topline"><span class="hero-location" id="heroLocation">—</span><span class="hero-time" id="heroTime">—</span></div>
+          <div class="hero-weather">
+            <div class="hero-condition-icon" id="heroConditionIcon"></div>
+            <div><div class="hero-temp" id="heroTemp">—</div><p id="heroCondition">—</p></div>
+          </div>
+          <p class="hero-feels" id="heroFeels">—</p>
+          <div class="hero-stats"><span id="heroHumidity">Humidity —</span><span id="heroWind">Wind —</span><span id="heroDaylight">—</span></div>
+          <div class="hero-landmark" id="heroLandmark">Search a place to discover its weather and landmark.</div>
+        </div>
+      </section>
+
+      <section class="quick-weather" aria-label="Quick weather details">
+        <div class="quick-stat"><span>Feels like</span><strong id="quickFeels">—</strong></div>
+        <div class="quick-stat"><span>Humidity</span><strong id="quickHumidity">—</strong></div>
+        <div class="quick-stat"><span>Wind</span><strong id="quickWind">—</strong></div>
+        <div class="quick-stat"><span>Air quality</span><strong id="quickAir">Loading</strong></div>
+      </section>
+
+      <section class="ai-day-brief" aria-label="AI day brief">
+        <div class="ai-orb" aria-hidden="true">✦</div>
+        <div class="ai-day-copy">
+          <p class="eyebrow">ATMOS AI · DAY BRIEF</p>
+          <h2 id="dayBriefTitle">Your weather, explained simply.</h2>
+          <p id="dayBriefText">Choose a location to get a plain-language outlook and the best time for your plans.</p>
+        </div>
+        <div class="best-window" id="bestWindow"><span>BEST WINDOW</span><strong>—</strong></div>
+      </section>
+
+      <div class="panel-grid">
+
+        <!-- Primary dial panel -->
+        <div class="panel dial-panel">
+          <div class="location-row">
+            <div>
+              <h1 class="location-name" id="locationName">—</h1>
+              <p class="location-meta" id="locationMeta">—</p>
+            </div>
+            <p class="local-time" id="localTime">—</p>
+          </div>
+
+          <div class="dial-wrap">
+            <svg viewBox="0 0 300 300" class="dial-svg" id="dialSvg">
+              <circle cx="150" cy="150" r="138" class="dial-rim"/>
+              <g id="dialTicks"></g>
+              <circle cx="150" cy="150" r="108" class="dial-face"/>
+            </svg>
+            <div class="dial-center">
+              <div class="dial-icon" id="conditionIcon"></div>
+              <div class="dial-temp" id="currentTemp">—</div>
+              <div class="dial-condition" id="conditionLabel">—</div>
+              <div class="dial-feels">Feels like <span id="feelsLike">—</span></div>
+            </div>
+          </div>
+
+          <div class="readouts">
+            <div class="readout">
+              <span class="readout-label">Humidity</span>
+              <span class="readout-value" id="readHumidity">—</span>
+            </div>
+            <div class="readout">
+              <span class="readout-label">Wind</span>
+              <span class="readout-value" id="readWind">—</span>
+            </div>
+            <div class="readout">
+              <span class="readout-label">Pressure</span>
+              <span class="readout-value" id="readPressure">—</span>
+            </div>
+            <div class="readout">
+              <span class="readout-label">Sunset</span>
+              <span class="readout-value" id="readSunset">—</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hourly strip panel -->
+        <div class="panel hourly-panel">
+          <h2 class="panel-title">Next 24 hours</h2>
+          <div class="hourly-strip" id="hourlyStrip"></div>
+        </div>
+
+        <!-- 7-day ledger panel -->
+        <div class="panel daily-panel">
+          <h2 class="panel-title">7-day log</h2>
+          <div class="daily-ledger" id="dailyLedger"></div>
+        </div>
+
+        <div class="panel intelligence-panel">
+          <div class="insight-heading">
+            <div><p class="eyebrow">EXPLAINABLE AI</p><h2 class="panel-title">Weather Intelligence</h2></div>
+            <div class="risk-badge" id="riskBadge">—</div>
+          </div>
+          <p class="insight-summary" id="insightSummary">Select a location to generate a personalised weather brief.</p>
+          <div class="profile-switcher" id="profileSwitcher" role="group" aria-label="Advice focus">
+            <button type="button" class="profile-btn is-active" data-profile="outdoor">Outdoors</button>
+            <button type="button" class="profile-btn" data-profile="commute">Commute</button>
+            <button type="button" class="profile-btn" data-profile="wellness">Wellness</button>
+          </div>
+          <div class="signal-list" id="signalList"></div>
+          <div class="recommendation" id="recommendation"></div>
+          <p class="intelligence-note">Forecast-derived recommendations — transparent, local analysis.</p>
+        </div>
+
+        <div class="panel air-panel">
+          <div class="insight-heading">
+            <div><p class="eyebrow">LIVE ENVIRONMENT</p><h2 class="panel-title">Air & Atmosphere</h2></div>
+            <div class="air-status" id="airStatus">—</div>
+          </div>
+          <div class="air-grid">
+            <div class="air-metric"><span>US AQI</span><strong id="aqiValue">—</strong></div>
+            <div class="air-metric"><span>PM2.5</span><strong id="pm25Value">—</strong><small>µg/m³</small></div>
+            <div class="air-metric"><span>PM10</span><strong id="pm10Value">—</strong><small>µg/m³</small></div>
+            <div class="air-metric"><span>Ozone</span><strong id="ozoneValue">—</strong><small>µg/m³</small></div>
+          </div>
+          <p class="air-note" id="airNote">Air-quality readings appear after a location is selected.</p>
+        </div>
+
+        <div class="panel place-panel" id="placePanel">
+          <div class="place-image-wrap"><img id="placeImage" alt="" hidden><div class="place-image-placeholder" id="placeImagePlaceholder">Location portrait</div></div>
+          <div class="place-copy">
+            <p class="eyebrow">PLACE CONTEXT</p>
+            <h2 class="place-title" id="placeTitle">Explore a place</h2>
+            <p class="place-description" id="placeDescription">Search for a country, state, or city to view its regional context and key facts.</p>
+            <div class="country-facts" id="countryFacts"></div>
+          </div>
+        </div>
+
+        <section class="panel map-panel" id="mapPanel" aria-label="Selected location map">
+          <div class="insight-heading">
+            <div><p class="eyebrow">LOCATION MAP</p><h2 class="panel-title" id="mapTitle">Map</h2></div>
+            <div class="map-actions"><a class="map-link" id="mapLink" href="https://www.openstreetmap.org" target="_blank" rel="noreferrer">Open full map ↗</a><button type="button" class="map-close" id="mapClose">Close map</button></div>
+          </div>
+          <div class="map-frame-wrap">
+            <iframe id="locationMap" title="Selected location map" loading="lazy" referrerpolicy="no-referrer"></iframe>
+          </div>
+        </section>
+
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Forecasts via Open-Meteo · Weather scenes via Unsplash</span>
+    <span id="lastUpdated"></span>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
